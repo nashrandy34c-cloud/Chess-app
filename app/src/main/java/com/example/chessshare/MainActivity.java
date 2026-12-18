@@ -10,6 +10,8 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
+    static final String LICHESS_PKG = "org.lichess.mobileV2";
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -23,7 +25,25 @@ public class MainActivity extends Activity {
             cm.setPrimaryClip(ClipData.newPlainText("pgn", t.trim()));
             Toast.makeText(this, "PGN copied. Paste it in Lichess", Toast.LENGTH_LONG).show();
         }
-        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://lichess.org/paste")));
+        openLichess();
         finish();
+    }
+
+    void openLichess() {
+        try {
+            Intent v = new Intent(Intent.ACTION_VIEW, Uri.parse("https://lichess.org/paste"));
+            v.setPackage(LICHESS_PKG);
+            startActivity(v);
+            return;
+        } catch (Exception e) { }
+        try {
+            Intent m = new Intent(Intent.ACTION_MAIN);
+            m.addCategory(Intent.CATEGORY_LAUNCHER);
+            m.setPackage(LICHESS_PKG);
+            m.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(m);
+            return;
+        } catch (Exception e) { }
+        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://lichess.org/paste")));
     }
 }
