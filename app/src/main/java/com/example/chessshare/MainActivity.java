@@ -4,13 +4,13 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
-
-    static final String LICHESS_PKG = "org.lichess.mobileV2";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -23,27 +23,37 @@ public class MainActivity extends Activity {
         if (t != null && !t.trim().isEmpty()) {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText("pgn", t.trim()));
-            Toast.makeText(this, "PGN copied. Paste it in Lichess", Toast.LENGTH_LONG).show();
         }
         openLichess();
         finish();
     }
 
     void openLichess() {
-        try {
-            Intent v = new Intent(Intent.ACTION_VIEW, Uri.parse("https://lichess.org/paste"));
-            v.setPackage(LICHESS_PKG);
-            startActivity(v);
-            return;
-        } catch (Exception e) { }
-        try {
-            Intent m = new Intent(Intent.ACTION_MAIN);
-            m.addCategory(Intent.CATEGORY_LAUNCHER);
-            m.setPackage(LICHESS_PKG);
-            m.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(m);
-            return;
-        } catch (Exception e) { }
+        PackageManager pm = getPackageManager();
+        Intent q = new Intent(Intent.ACTION_MAIN);
+        q.addCategory(Intent.CATEGORY_LAUNCHER);
+        String pick = null;
+        for (ResolveInfo r : pm.queryIntentActivities(q, 0)) {
+            String p = r.activityInfo.packageName;
+            String label = String.valueOf(r.loadLabel(pm)).toLowerCase();
+            if (p.equals("org.lichess.mobileV2")) {
+                pick = p;
+                break;
+            }
+            if ((p.startsWith("org.lichess") || label.contains("lichess"))
+                    && !p.equals("org.lichess.mobileapp") && pick == null) {
+                pick = p;
+            }
+        }
+        if (pick != null) {
+            Intent launch = pm.getLaunchIntentForPackage(pick);
+            if (launch != null) {
+                Toast.makeText(this, "PGN copied. Opening " + pick, Toast.LENGTH_LONG).show();
+                startActivity(launch);
+                return;
+            }
+        }
+        Toast.makeText(this, "PGN copied. Lichess app not found", Toast.LENGTH_LONG).show();
         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://lichess.org/paste")));
     }
 }
